@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Tạo Phiếu Luyện Viết Kanji</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap');
+
+        :root {
+            --cell-size: 60px;
+        }
+
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Thiết lập khổ giấy A4 */
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 15mm;
+            margin: 10mm auto;
+            background: white;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .kanji-font {
+            font-family: 'Noto Serif JP', serif;
+        }
+
+        /* Ô lưới Kanji */
+        .kanji-grid {
+            display: grid;
+            border-top: 1px solid #000;
+            border-left: 1px solid #000;
+            width: fit-content;
+        }
+
+        .kanji-cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            border-right: 1px solid #000;
+            border-bottom: 1px solid #000;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Đường kẻ ô ly thập tự */
+        .guide-line-v {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            border-left: 1px dashed #ccc;
+        }
+
+        .guide-line-h {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            border-top: 1px dashed #ccc;
+        }
+
+        .char-sample {
+            z-index: 10;
+            color: #000;
+            line-height: 1;
+        }
+
+        /* CSS cho in ấn */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; margin: 0; padding: 0; }
+            .page { 
+                margin: 0; 
+                box-shadow: none; 
+                width: 100%;
+                height: auto;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Panel điều khiển (Ẩn khi in) -->
+    <div class="no-print max-w-5xl mx-auto my-6 p-6 bg-white rounded-xl shadow-lg border border-gray-200">
+        <h2 class="text-2xl font-bold mb-4 text-blue-700 flex items-center gap-2">
+            ⚙️ Cấu hình bảng luyện tập
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="flex flex-col gap-2">
+                <label class="font-semibold text-gray-700">Nhập Kanji (cách nhau bởi dấu phẩy):</label>
+                <textarea id="kanjiInput" class="border-2 border-gray-200 rounded-lg p-2 h-24 focus:border-blue-500 outline-none" placeholder="Ví dụ: 耳,七,車,手...">耳,七,車,手,十</textarea>
+            </div>
+
+            <div class="flex flex-col gap-4">
+                <div>
+                    <label class="font-semibold text-gray-700">Kích thước ô: <span id="sizeVal">60</span>px</label>
+                    <input type="range" id="sizeInput" min="40" max="100" value="60" class="w-full accent-blue-600">
+                </div>
+                <div>
+                    <label class="font-semibold text-gray-700">Số ô mỗi dòng: <span id="colVal">10</span></label>
+                    <input type="range" id="colInput" min="5" max="15" value="10" class="w-full accent-blue-600">
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-4">
+                <div>
+                    <label class="font-semibold text-gray-700">Độ mờ chữ đồ: <span id="opacityVal">20</span>%</label>
+                    <input type="range" id="opacityInput" min="0" max="50" value="20" class="w-full accent-blue-600">
+                </div>
+                <button onclick="window.print()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all">
+                    🖨️ Xuất PDF / In Ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực giấy in -->
+    <div id="printArea" class="page">
+        <div class="text-center mb-10">
+            <h1 id="displayTitle" class="text-3xl font-bold border-b-4 border-black inline-block pb-2 tracking-widest uppercase">
+                Bảng Luyện Viết Kanji
+            </h1>
+        </div>
+
+        <div id="worksheetContent" class="flex flex-col gap-10">
+            <!-- Nội dung được tạo bằng JS -->
+        </div>
+    </div>
+
+    <script>
+        const kanjiInput = document.getElementById('kanjiInput');
+        const sizeInput = document.getElementById('sizeInput');
+        const colInput = document.getElementById('colInput');
+        const opacityInput = document.getElementById('opacityInput');
+        const worksheetContent = document.getElementById('worksheetContent');
+
+        function generate() {
+            const kanjis = kanjiInput.value.split(/[,，\s]+/).filter(k => k.trim() !== '');
+            const cellSize = sizeInput.value;
+            const columns = colInput.value;
+            const opacity = opacityInput.value / 100;
+
+            // Cập nhật text hiển thị thông số
+            document.getElementById('sizeVal').innerText = cellSize;
+            document.getElementById('colVal').innerText = columns;
+            document.getElementById('opacityVal').innerText = Math.round(opacity * 100);
+            
+            // Cập nhật biến CSS
+            document.documentElement.style.setProperty('--cell-size', cellSize + 'px');
+
+            worksheetContent.innerHTML = '';
+
+            kanjis.forEach(char => {
+                const section = document.createElement('div');
+                section.className = 'flex flex-col gap-1';
+
+                // Tiêu đề chữ Kanji
+                const header = document.createElement('div');
+                header.className = 'text-xl font-bold mb-1 flex items-baseline gap-2';
+                header.innerHTML = `<span class="text-3xl kanji-font">${char}</span> <span class="text-sm font-normal text-gray-400 italic">Practice</span>`;
+                section.appendChild(header);
+
+                // Grid Container
+                const grid = document.createElement('div');
+                grid.className = 'kanji-grid';
+                grid.style.gridTemplateColumns = `repeat(${columns}, ${cellSize}px)`;
+
+                // Dòng 1: Dòng có chữ mẫu để đồ
+                for (let i = 0; i < columns; i++) {
+                    const cell = createCell(char, i === 0 ? 1 : opacity);
+                    grid.appendChild(cell);
+                }
+
+                // Dòng 2: Dòng hoàn toàn trống để tự viết
+                for (let i = 0; i < columns; i++) {
+                    const cell = createCell('', 0); // Không có chữ
+                    grid.appendChild(cell);
+                }
+
+                section.appendChild(grid);
+                worksheetContent.appendChild(section);
+            });
+        }
+
+        function createCell(char, opacity) {
+            const cell = document.createElement('div');
+            cell.className = 'kanji-cell';
+            
+            // Thêm đường kẻ phụ
+            cell.innerHTML = `
+                <div class="guide-line-v"></div>
+                <div class="guide-line-h"></div>
+                <span class="char-sample kanji-font" style="opacity: ${opacity}; font-size: calc(var(--cell-size) * 0.75)">
+                    ${char}
+                </span>
+            `;
+            return cell;
+        }
+
+        // Lắng nghe sự kiện thay đổi
+        [kanjiInput, sizeInput, colInput, opacityInput].forEach(el => {
+            el.addEventListener('input', generate);
+        });
+
+        // Khởi tạo ban đầu
+        generate();
+    </script>
+</body>
+</html>
