@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trình Tạo Phiếu Luyện Viết Kanji</title>
+    <title>Trình Tạo Phiếu Luyện Viết Kanji - 400+ Chữ - Dev by Lợi Lê</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap');
@@ -17,7 +17,6 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        /* Thiết lập khổ giấy A4 */
         .page {
             width: 210mm;
             min-height: 297mm;
@@ -27,13 +26,14 @@
             box-shadow: 0 0 15px rgba(0,0,0,0.1);
             box-sizing: border-box;
             position: relative;
+            display: flex;
+            flex-direction: column;
         }
 
         .kanji-font {
             font-family: 'Noto Serif JP', serif;
         }
 
-        /* Ô lưới Kanji */
         .kanji-grid {
             display: grid;
             border-top: 1px solid #000;
@@ -52,7 +52,6 @@
             justify-content: center;
         }
 
-        /* Đường kẻ ô ly thập tự */
         .guide-line-v {
             position: absolute;
             left: 50%;
@@ -77,7 +76,18 @@
             line-height: 1;
         }
 
-        /* CSS cho in ấn */
+        .editable {
+            transition: all 0.2s;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .editable:hover {
+            background-color: #fffbeb;
+            outline: 2px dashed #f59e0b;
+            cursor: text;
+        }
+
         @media print {
             .no-print { display: none !important; }
             body { background: white; margin: 0; padding: 0; }
@@ -85,7 +95,7 @@
                 margin: 0; 
                 box-shadow: none; 
                 width: 100%;
-                height: auto;
+                min-height: 100vh;
             }
             @page {
                 size: A4;
@@ -96,16 +106,17 @@
 </head>
 <body>
 
-    <!-- Panel điều khiển (Ẩn khi in) -->
+    <!-- Panel điều khiển -->
     <div class="no-print max-w-5xl mx-auto my-6 p-6 bg-white rounded-xl shadow-lg border border-gray-200">
         <h2 class="text-2xl font-bold mb-4 text-blue-700 flex items-center gap-2">
-            ⚙️ Cấu hình bảng luyện tập
+            ⚙️ Cấu hình bảng luyện tập (400+ Kanji)
         </h2>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="flex flex-col gap-2">
-                <label class="font-semibold text-gray-700">Nhập Kanji (cách nhau bởi dấu phẩy):</label>
-                <textarea id="kanjiInput" class="border-2 border-gray-200 rounded-lg p-2 h-24 focus:border-blue-500 outline-none" placeholder="Ví dụ: 耳,七,車,手...">耳,七,車,手,十</textarea>
+                <label class="font-semibold text-gray-700">Nhập danh sách Kanji:</label>
+                <textarea id="kanjiInput" class="border-2 border-gray-200 rounded-lg p-2 h-32 focus:border-blue-500 outline-none text-xl tracking-widest" placeholder="Nhập Kanji...">私,学,校,友,愛,食,飲,見,聞,書</textarea>
+                <p class="text-[10px] text-gray-500 italic mt-1 font-medium text-blue-600">Mẹo: Chữ nào hiện "..." bạn hãy bấm trực tiếp vào nó trên giấy để sửa nghĩa!</p>
             </div>
 
             <div class="flex flex-col gap-4">
@@ -124,8 +135,8 @@
                     <label class="font-semibold text-gray-700">Độ mờ chữ đồ: <span id="opacityVal">20</span>%</label>
                     <input type="range" id="opacityInput" min="0" max="50" value="20" class="w-full accent-blue-600">
                 </div>
-                <button onclick="window.print()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all">
-                    🖨️ Xuất PDF / In Ngay
+                <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-md">
+                    🖨️ In ra giấy / Xuất PDF
                 </button>
             </div>
         </div>
@@ -133,18 +144,68 @@
 
     <!-- Khu vực giấy in -->
     <div id="printArea" class="page">
-        <div class="text-center mb-10">
-            <h1 id="displayTitle" class="text-3xl font-bold border-b-4 border-black inline-block pb-2 tracking-widest uppercase">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold border-b-4 border-black inline-block pb-2 tracking-widest uppercase">
                 Bảng Luyện Viết Kanji
             </h1>
         </div>
 
-        <div id="worksheetContent" class="flex flex-col gap-10">
-            <!-- Nội dung được tạo bằng JS -->
+        <div id="worksheetContent" class="flex flex-col gap-6 flex-grow">
+            <!-- Nội dung sẽ được render tại đây -->
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 pt-4 border-t border-gray-200 flex justify-between items-center text-sm text-gray-400 italic">
+            <span>"Tích tiểu thành đại - Học tập là hành trình trọn đời"</span>
+            <span class="font-bold text-gray-600">Dev by Lợi Lê</span>
         </div>
     </div>
 
     <script>
+        // Bộ từ điển mở rộng ~400 chữ thông dụng
+        const localDict = {
+            '一':['NHẤT','Số 1'],'二':['NHỊ','Số 2'],'三':['TAM','Số 3'],'四':['TỨ','Số 4'],'五':['NGŨ','Số 5'],'六':['LỤC','Số 6'],'七':['THẤT','Số 7'],'八':['BÁT','Số 8'],'九':['CỬU','Số 9'],'十':['THẬP','Số 10'],
+            '百':['BÁCH','Trăm'],'千':['THIÊN','Nghìn'],'万':['VẠN','Mười nghìn'],'円':['YÊN','Tiền Yên'],'口':['KHẨU','Miệng'],'目':['MỤC','Mắt'],'耳':['NHĨ','Tai'],'手':['THỦ','Tay'],'足':['TÚC','Chân'],'力':['LỰC','Sức mạnh'],
+            '人':['NHÂN','Người'],'子':['TỬ','Con cái'],'女':['NỮ','Phụ nữ'],'男':['NAM','Đàn ông'],'先':['TIÊN','Trước'],'生':['SINH','Sống, đẻ'],'学':['HỌC','Học tập'],'校':['HIỆU','Trường học'],'本':['BẢN','Sách, gốc'],'日':['NHẬT','Ngày, mặt trời'],
+            '月':['NGUYỆT','Tháng, mặt trăng'],'火':['HỎA','Lửa'],'水':['THỦY','Nước'],'木':['MỘC','Cây'],'金':['KIM','Vàng, tiền'],'土':['THỔ','Đất'],'曜':['DIỆU','Ngày trong tuần'],'何':['HÀ','Cái gì'],'中':['TRUNG','Giữa'],'外':['NGOẠI','Ngoài'],
+            '前':['TIỀN','Trước'],'後':['HẬU','Sau'],'午':['NGỌ','Trưa'],'朝':['TRIÊU','Sáng'],'夜':['DẠ','Tối'],'上':['THƯỢNG','Trên'],'下':['HẠ','Dưới'],'左':['TẢ','Trái'],'右':['HỮU','Phải'],'名':['DANH','Tên'],
+            '大':['ĐẠI','Lớn'],'小':['TIỂU','Nhỏ'],'長':['TRƯỜNG','Dài'],'多':['ĐA','Nhiều'],'少':['THIỂU','Ít'],'古':['CỔ','Cũ'],'新':['TÂN','Mới'],'安':['AN','Rẻ, an tâm'],'高':['CAO','Cao, đắt'],'白':['BẠCH','Trắng'],
+            '行':['HÀNH','Đi'],'来':['LAI','Đến'],'食':['THỰC','Ăn'],'飲':['ẨM','Uống'],'见':['KIẾN','Nhìn'],'見':['KIẾN','Nhìn'],'聞':['VĂN','Nghe'],'読':['ĐỘC','Đọc'],'書':['THƯ','Viết'],'話':['THOẠI','Nói'],'買':['MÃI','Mua'],
+            '私':['TƯ','Tôi'],'友':['HỮU','Bạn'],'愛':['ÁI','Yêu'],'山':['SƠN','Núi'],'川':['XUYÊN','Sông'],'田':['ĐIỀN','Ruộng'],'車':['XA','Xe'],'門':['MÔN','Cửa'],'気':['KHÍ','Khí chất'],'天':['THIÊN','Trời'],
+            '空':['KHÔNG','Bầu trời'],'雨':['VŨ','Mưa'],'電':['ĐIỆN','Điện lực'],'北':['BẮC','Hướng Bắc'],'南':['NAM','Hướng Nam'],'東':['ĐÔNG','Hướng Đông'],'西':['TÂY','Hướng Tây'],'間':['GIAN','Ở giữa'],'今':['KIM','Bây giờ'],'分':['PHÂN','Phút, phân chia'],
+            '半':['BÁN','Nửa'],'毎':['MỖI','Mọi, mỗi'],'年':['NIÊN','Năm'],'時':['THỜI','Thời gian'],'言':['NGÔN','Nói'],'入':['NHẬP','Vào'],'出':['XUẤT','Ra'],'立':['LẬP','Đứng'],'休':['HƯU','Nghỉ ngơi'],'会':['HỘI','Gặp gỡ'],
+            '始':['THỦY','Bắt đầu'],'終':['CHUNG','Kết thúc'],'薬':['ƯỚC','Thuốc'],'病':['BỆNH','Ốm đau'],'院':['VIỆN','Cơ sở'],'医':['Y','Y học'],'屋':['ỐC','Cái nhà, cửa hàng'],'店':['ĐIẾM','Cửa hàng'],'茶':['TRÀ','Trà'],'牛':['NGƯU','Con bò'],
+            '魚':['NGƯU','Con cá'],'鳥':['ĐIỂU','Con chim'],'馬':['MÃ','Con ngựa'],'強':['CƯỜNG','Mạnh'],'弱':['NHƯỢC','Yếu'],'研':['NGHIÊN','Nghiên cứu'],'究':['CỨU','Tìm tòi'],'語':['NGÔN','Ngôn ngữ'],'英':['ANH','Nước Anh'],
+            '国':['QUỐC','Quốc gia'],'地':['ĐỊA','Đất đai'],'図':['ĐỒ','Bản đồ'],'館':['QUÁN','Tòa nhà'],'映':['ÁNH','Chiếu sáng'],'画':['HỌA','Bức tranh'],'都':['ĐÔ','Kinh đô'],'道':['ĐẠO','Con đường'],'理':['LÝ','Lý lẽ'],'心':['TÂM','Trái tim'],
+            '思':['TƯ','Suy nghĩ'],'考':['KHẢO','Suy xét'],'知':['TRI','Biết'],'走':['TẨU','Chạy'],'歩':['BỘ','Đi bộ'],'止':['CHỈ','Dừng lại'],'自':['TỰ','Tự thân'],'動':['ĐỘNG','Cử động'],'働':['ĐỘNG','Làm việc'],'野':['DÃ','Cánh đồng'],
+            '菜':['THÁI','Rau'],'肉':['NHỤC','Thịt'],'物':['VẬT','Đồ vật'],'寺':['TỰ','Chùa'],'神':['THẦN','Thần thánh'],'社':['XÃ','Xã hội'],'早':['TẢO','Sớm'],'遅':['TRÌ','Muộn'],'明':['MINH','Sáng'],'暗':['ÁM','Tối'],
+            '近':['CẬN','Gần'],'遠':['VIỄN','Xa'],'海':['HẢI','Biển'],'風':['PHONG','Gió'],'森':['SÂM','Rừng rậm'],'林':['LÂM','Rừng thưa'],'世':['THẾ','Thế giới'],'界':['GIỚI','Ranh giới'],'花':['HOA','Bông hoa'],'青':['THANH','Màu xanh'],
+            '赤':['XÍCH','Màu đỏ'],'黒':['HẮC','Màu đen'],'朝':['TRIÊU','Buổi sáng'],'昼':['TRÚ','Buổi trưa'],'晩':['VÃN','Buổi tối'],'春':['XUÂN','Mùa xuân'],'夏':['HẠ','Mùa hạ'],'秋':['THU','Mùa thu'],'冬':['ĐÔNG','Mùa đông'],'族':['TỘC','Gia tộc'],
+            '親':['THÂN','Bố mẹ, thân thiết'],'兄':['HUYNH','Anh trai'],'姉':['TỶ','Chị gái'],'弟':['ĐỆ','Em trai'],'妹':['MUỘI','Em gái'],'家':['GIA','Ngôi nhà'],'音':['ÂM','Âm thanh'],'楽':['LẠC','Vui vẻ'],'歌':['CA','Hát'],'度':['ĐỘ','Mức độ'],
+            '回':['HỒI','Lần, vòng'],'通':['THÔNG','Đi qua'],'運':['VẬN','Vận chuyển'],'転':['CHUYỂN','Xoay chuyển'],'教':['GIÁO','Dạy bảo'],'習':['TẬP','Học tập'],'貸':['THẢI','Cho vay'],'借':['TÁ','Vay mượn'],'返':['PHẢN','Trả lại'],'送':['TỐNG','Gửi đi'],
+            '待':['ĐÃI','Chờ đợi'],'持':['TRÌ','Cầm nắm'],'用':['DỤNG','Sử dụng'],'使':['SỬ','Dùng'],'洗':['TẨY','Rửa'],'急':['CẤP','Khẩn cấp'],'重':['TRỌNG','Nặng'],'軽':['KHINH','Nhẹ'],'元':['NGUYÊN','Nguyên bản'],'仕':['SĨ','Công việc'],
+            '事':['SỰ','Sự việc'],'者':['GIẢ','Người'],'業':['NGHIỆP','Nghề nghiệp'],'産':['SẢN','Sản xuất'],'様':['DẠNG','Hình dạng'],'太':['THÁI','Béo'],'同':['ĐỒNG','Giống nhau'],'真':['CHÂN','Chân thật'],'正':['CHÍNH','Đúng đắn'],'開':['KHAI','Mở'],
+            '閉':['BẾ','Đóng'],'向':['HƯỚNG','Hướng về'],'好':['HẢO','Thích'],'悪':['ÁC','Xấu'],'色':['SẮC','Màu sắc'],'味':['VỊ','Hương vị'],'漢':['HÁN','Hán tự'],'字':['TỰ','Chữ viết'],'文':['VĂN','Văn chương'],'和':['HÒA','Hòa bình'],
+            '計':['KẾ','Kế hoạch'],'題':['ĐỀ','Vấn đề'],'験':['NGHIỆM','Kiểm tra'],'質':['CHẤT','Bản chất'],'問':['VẤN','Câu hỏi'],'不':['BẤT','Không'],'便':['TIỆN','Tiện lợi'],'利':['LỢI','Lợi ích'],'特':['ĐẶC','Đặc biệt'],'別':['BIỆT','Riêng biệt'],
+            '有':['HỮU','Có'],'無':['VÔ','Không có'],'料':['LIÊU','Nguyên liệu'],'理':['LÝ','Vật lý'],'料理':['LIÊU LÝ','Nấu ăn'],'发':['PHÁT','Phát triển'],'発':['PHÁT','Xuất phát'],'注':['CHÚ','Chú ý'],'意':['Ý','Ý chí'],'首':['THỦ','Cái cổ'],'体':['THỂ','Thân thể'],
+            '頭':['ĐẦU','Cái đầu'],'顔':['NHAN','Khuôn mặt'],'声':['THANH','Giọng nói'],'指':['CHỈ','Ngón tay'],'鼻':['TỊ','Cái mũi'],'歯':['XỈ','Răng'],'毛':['MAO','Lông, tóc'],'痛':['THỐNG','Đau'],
+            '熱':['NHIỆT','Nóng'],'感':['CẢM','Cảm giác'],'想':['TƯỞNG','Tưởng tượng'],'像':['TƯỢNG','Hình ảnh'],'試':['THÍ','Thử'],'論':['LUẬN','Thảo luận'],
+            '説':['THUYẾT','Giải thích'],'議':['NGHỊ','Hội nghị'],'成':['THÀNH','Thành công'],'建':['KIẾN','Xây dựng'],'設':['THIẾT','Thiết lập'],'備':['BỊ','Trang bị'],'機':['CƠ','Máy móc'],'械':['GIỚI','Cơ giới'],'官':['QUAN','Quan lại'],'管':['QUẢN','Quản lý'],
+            '実':['THỰC','Thực tế'],'法':['PHÁP','Pháp luật'],'律':['LUẬT','Kỷ luật'],'公':['CÔNG','Công cộng'],'園':['VIÊN','Công viên'],'住':['TRÚ','Sinh sống'],'所':['SỞ','Địa điểm'],'民':['DÂN','Nhân dân'],'代':['ĐẠI','Thay thế'],
+            '表':['BIỂU','Biểu đồ'],'現':['HIỆN','Xuất hiện'],'点':['ĐIỂM','Điểm số'],'線':['TUYẾN','Đường kẻ'],'面':['DIỆN','Mặt phẳng'],'形':['HÌNH','Hình dạng'],'最':['TỐI','Nhất'],'初':['SƠ','Đầu tiên'],'次':['THỨ','Tiếp theo'],'最後':['TỐI HẬU','Cuối cùng'],
+            '反':['PHẢN','Phản đối'],'対':['ĐỐI','Đối chiếu'],'勝':['THẮNG','Thắng lợi'],'負':['PHỤ','Thua'],'洗':['TẨY','Rửa'],'願':['NGUYỆN','Cầu nguyện'],'求':['CẦU','Yêu cầu'],'決':['QUYẾT','Quyết định'],'定':['ĐỊNH','Cố định'],'変':['BIẾN','Thay đổi'],
+            '交':['GIAO','Giao lưu'],'通':['THÔNG','Giao thông'],'路':['LỘ','Con đường'],'橋':['KIỀU','Cây cầu'],'乗':['THỪA','Lên xe'],'降':['HÀNG','Xuống xe'],'運':['VẬN','Vận chuyển'],'転':['CHUYỂN','Xoay chuyển'],'付':['PHÓ','Gắn vào'],'着':['TRƯỚC','Mặc, đến'],
+            '庭':['ĐÌNH','Cái sân'],'石':['THẠCH','Hòn đá'],'竹':['TRÚC','Cây tre'],'岩':['NHAM','Đá tảng'],'草':['THẢO','Cỏ'],'葉':['DIỆP','Cái lá'],'虫':['TRÙNG','Côn trùng'],'羽':['VŨ','Lông vũ'],'角':['GIÁC','Góc'],
+            '線':['TUYẾN','Đường dây'],'支':['CHI','Nâng đỡ'],'役':['DỊCH','Nhiệm vụ'],'投':['ĐẦU','Ném'],'打':['ĐẢ','Đánh'],'折':['CHIẾT','Bẻ gãy'],'抜':['BẠT','Nhổ ra'],'接':['TIẾP','Tiếp xúc'],'続':['TỤC','Tiếp tục'],
+            '由':['DO','Lý do'],'案':['ÁN','Đề án'],'内':['NỘI','Bên trong'],'部':['BỘ','Bộ phận'],'第':['ĐỆ','Thứ tự'],'課':['KHÓA','Bài học'],'程':['TRÌNH','Mức độ'],'式':['THỨC','Lễ nghi'],'録':['LỤC','Ghi chép'],'命':['MỆNH','Tính mạng'],
+            '死':['TỬ','Cái chết'],'幸':['HẠNH','Hạnh phúc'],'福':['PHÚC','Phước lành'],'苦':['KHỔ','Đau khổ'],'若':['NHƯỢC','Trẻ trung'],'老':['LÃO','Già'],'美':['MỸ','Đẹp'],'喜':['HỈ','Vui mừng'],'怒':['NỘ','Giận dữ'],
+            '悲':['BI','Buồn'],'恥':['SỈ','Xấu hổ'],'望':['VỌNG','Hy vọng'],'健':['KIỆN','Khỏe mạnh'],'康':['KHANG','Yên ổn'],'絶':['TUYỆT','Đoạn tuyệt'],'信':['TÍN','Tin tưởng'],
+            '頼':['LẠI','Nhờ vả'],'守':['THỦ','Bảo vệ'],'情':['TÌNH','Tình cảm'],'報':['BÁO','Thông báo'],'告':['CÁO','Báo cáo'],'伝':['TRUYỀN','Truyền đạt'],'呼':['HÔ','Gọi'],'吸':['HẤP','Hít thở'],'吹':['XUY','Thổi'],
+            '欲':['DỤC','Ham muốn'],'笑':['TIẾU','Cười'],'泣':['KHẤP','Khóc'],'婚':['HÔN','Kết hôn'],'招':['CHIÊU','Mời'],'祝':['CHÚC','Chúc mừng'],'辞':['TỪ','Từ chức, từ điển'],'退':['THOÁI','Lùi bước'],'進':['TIẾN','Tiến lên'],'育':['DỤC','Nuôi dạy'],
+            '助':['TRỢ','Giúp đỡ'],'救':['CỨU','Cứu giúp'],'険':['HIỂM','Nguy hiểm'],'防':['PHÒNG','Phòng vệ'],'衛':['VỆ','Vệ binh'],'星':['TINH','Ngôi sao'],'晴':['TÌNH','Trời nắng'],'雲':['VÂN','Mây'],'雪':['TUYẾT','Tuyết'],
+            '震':['CHẤN','Rung động'],'波':['BA','Sóng'],'泳':['VỊNH','Bơi'],'消':['TIÊU','Xóa bỏ'],'煙':['YÊN','Khói'],'灰':['KHÔI','Tro'],'油':['DU','Dầu'],'鉄':['THIẾT','Sắt']
+        };
+
         const kanjiInput = document.getElementById('kanjiInput');
         const sizeInput = document.getElementById('sizeInput');
         const colInput = document.getElementById('colInput');
@@ -152,46 +213,51 @@
         const worksheetContent = document.getElementById('worksheetContent');
 
         function generate() {
-            const kanjis = kanjiInput.value.split(/[,，\s]+/).filter(k => k.trim() !== '');
+            const text = kanjiInput.value;
+            // Tách các ký tự (hỗ trợ cả dấu phẩy và ngắt dòng)
+            const kanjis = Array.from(text).filter(char => /\p{Script=Han}/u.test(char));
+            
             const cellSize = sizeInput.value;
             const columns = colInput.value;
             const opacity = opacityInput.value / 100;
 
-            // Cập nhật text hiển thị thông số
             document.getElementById('sizeVal').innerText = cellSize;
             document.getElementById('colVal').innerText = columns;
             document.getElementById('opacityVal').innerText = Math.round(opacity * 100);
-            
-            // Cập nhật biến CSS
             document.documentElement.style.setProperty('--cell-size', cellSize + 'px');
 
             worksheetContent.innerHTML = '';
 
             kanjis.forEach(char => {
+                const info = localDict[char] || ['...', 'Click để sửa'];
+                
                 const section = document.createElement('div');
-                section.className = 'flex flex-col gap-1';
+                section.className = 'flex flex-col gap-1 break-inside-avoid mb-2';
 
-                // Tiêu đề chữ Kanji
                 const header = document.createElement('div');
-                header.className = 'text-xl font-bold mb-1 flex items-baseline gap-2';
-                header.innerHTML = `<span class="text-3xl kanji-font">${char}</span> <span class="text-sm font-normal text-gray-400 italic">Practice</span>`;
+                header.className = 'flex items-end justify-between border-b border-gray-200 pb-1';
+                header.innerHTML = `
+                    <div class="flex items-baseline gap-4">
+                        <span class="text-4xl kanji-font font-bold">${char}</span>
+                        <span class="text-lg font-bold text-blue-800 editable" contenteditable="true" title="Bấm vào để sửa Âm Hán Việt">${info[0]}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-500 max-w-[60%] text-right editable" contenteditable="true" title="Bấm vào để sửa nghĩa/ví dụ">
+                        ${info[1]}
+                    </div>
+                `;
                 section.appendChild(header);
 
-                // Grid Container
                 const grid = document.createElement('div');
-                grid.className = 'kanji-grid';
+                grid.className = 'kanji-grid mt-1';
                 grid.style.gridTemplateColumns = `repeat(${columns}, ${cellSize}px)`;
 
-                // Dòng 1: Dòng có chữ mẫu để đồ
+                // Dòng 1: Đồ theo
                 for (let i = 0; i < columns; i++) {
-                    const cell = createCell(char, i === 0 ? 1 : opacity);
-                    grid.appendChild(cell);
+                    grid.appendChild(createCell(char, i === 0 ? 1 : opacity));
                 }
-
-                // Dòng 2: Dòng hoàn toàn trống để tự viết
+                // Dòng 2: Tự viết
                 for (let i = 0; i < columns; i++) {
-                    const cell = createCell('', 0); // Không có chữ
-                    grid.appendChild(cell);
+                    grid.appendChild(createCell('', 0));
                 }
 
                 section.appendChild(grid);
@@ -202,8 +268,6 @@
         function createCell(char, opacity) {
             const cell = document.createElement('div');
             cell.className = 'kanji-cell';
-            
-            // Thêm đường kẻ phụ
             cell.innerHTML = `
                 <div class="guide-line-v"></div>
                 <div class="guide-line-h"></div>
@@ -214,12 +278,11 @@
             return cell;
         }
 
-        // Lắng nghe sự kiện thay đổi
-        [kanjiInput, sizeInput, colInput, opacityInput].forEach(el => {
+        kanjiInput.addEventListener('input', generate);
+        [sizeInput, colInput, opacityInput].forEach(el => {
             el.addEventListener('input', generate);
         });
 
-        // Khởi tạo ban đầu
         generate();
     </script>
 </body>
